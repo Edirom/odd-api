@@ -194,18 +194,20 @@ function getGitInfo() {
             dirty: getGitIsDirty()}
 }
 
-gulp.task('git-info', function() {
+gulp.task('git-info', function (done) {
     console.log('Git Information: ')
     console.log(getGitShort());
     console.log(getGitRemoteUrl());
     console.log(getGitIsDirty());
     console.log('link is https://github.com/Edirom/odd-api/commit/' + getGitShort());
+    done();
 });
 
-gulp.task('default', function() {
+gulp.task('default', function (done) {
     console.log('')
     console.log('INFO: There is no default task, please run one of the following tasks:');
     console.log('');
     console.log('  "gulp dist"       : creates a xar from the current sources');
     console.log();
+    done();
 });
