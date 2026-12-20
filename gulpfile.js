@@ -1,14 +1,15 @@
 import gulp from 'gulp';
 import zip from 'gulp-zip';
 import replace from 'gulp-replace';
-import newer from 'gulp-newer';
 import { createClient } from '@existdb/gulp-exist';
 import dateformat from 'dateformat';
 import fs from 'fs';
 import { readFileSync } from 'fs';
-import git from 'git-rev-sync';
+import { stat } from 'fs/promises';
 import { deleteAsync } from 'del';
-import { exec } from 'child_process';
+import { exec, execSync } from 'child_process';
+import path from 'path';
+import { Transform } from 'stream';
 
 const packageJson = JSON.parse(readFileSync('./package.json', 'utf8'));
 const existConfig = JSON.parse(readFileSync('./existConfig.json', 'utf8'));
@@ -144,18 +145,61 @@ function getPackageJsonVersion() {
     return JSON.parse(fs.readFileSync('./package.json', 'utf8')).version;
 }
 
+//local replacement for the unmaintained gulp-newer package: only passes through
+//files that are newer than their counterpart in the destination directory
+function newer(dest) {
+    return new Transform({
+        objectMode: true,
+        transform(file, encoding, callback) {
+            if (!file || !file.stat) {
+                callback(new Error('newer: expected a source file with stats'));
+                return;
+            }
+            stat(path.join(dest, file.relative))
+                .then(targetStats => {
+                    if (file.stat.mtime > targetStats.mtime) {
+                        this.push(file);
+                    }
+                    callback();
+                })
+                .catch(err => {
+                    if (err.code === 'ENOENT') {
+                        //destination doesn't exist yet, pass everything through
+                        this.push(file);
+                        callback();
+                    } else {
+                        callback(err);
+                    }
+                });
+        }
+    });
+}
+
+//local replacements for the unmaintained git-rev-sync package
+function getGitShort() {
+    return execSync('git rev-parse --short HEAD').toString().trim();
+}
+
+function getGitRemoteUrl() {
+    return execSync('git ls-remote --get-url').toString().trim();
+}
+
+function getGitIsDirty() {
+    return execSync('git diff-index HEAD --').length > 0;
+}
+
 function getGitInfo() {
-    return {short: git.short(),
-            url: 'https://github.com/Edirom/odd-api/commit/' + git.short(),
-            dirty: git.isDirty()}
+    return {short: getGitShort(),
+            url: 'https://github.com/Edirom/odd-api/commit/' + getGitShort(),
+            dirty: getGitIsDirty()}
 }
 
 gulp.task('git-info', function() {
     console.log('Git Information: ')
-    console.log(git.short());
-    console.log(git.remoteUrl());
-    console.log(git.isDirty());
-    console.log('link is https://github.com/Edirom/odd-api/commit/' + git.short());
+    console.log(getGitShort());
+    console.log(getGitRemoteUrl());
+    console.log(getGitIsDirty());
+    console.log('link is https://github.com/Edirom/odd-api/commit/' + getGitShort());
 });
 
 gulp.task('default', function() {
