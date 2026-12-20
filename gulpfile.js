@@ -185,7 +185,10 @@ function getGitRemoteUrl() {
 }
 
 function getGitIsDirty() {
-    return execSync('git diff-index HEAD --').length > 0;
+    //git status --porcelain also catches untracked files, which git diff-index
+    //(what git-rev-sync used) would miss — and untracked source files do end
+    //up in the build
+    return execSync('git status --porcelain').length > 0;
 }
 
 function getGitInfo() {
