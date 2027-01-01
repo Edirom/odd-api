@@ -21,7 +21,7 @@
   "author": "Johannes Kepper",
   "license": "AGPL-3.0",
   "dependencies": {
-    "@existdb/gulp-exist": "^6.0.0",
+    "@existdb/gulp-exist": "^7.0.0",
     "@redocly/cli": "^2.84.0",
     "dateformat": "^5.0.0",
     "del": "^9.0.1",
